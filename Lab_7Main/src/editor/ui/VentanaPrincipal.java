@@ -44,6 +44,8 @@ public class VentanaPrincipal extends JFrame implements ActionListener, Document
 
         texto = new JTextPane();
         texto.setMargin(new Insets(20, 30, 20, 30));
+        //El JTextPane copia su fuente al estilo base del documento: se fija Arial 12 para que el texto nuevo empiece así
+        texto.setFont(new Font(AdaptadorDocumento.FUENTE_INICIAL, Font.PLAIN, AdaptadorDocumento.TAMANO_INICIAL));
         barra = new BarraHerramientas(texto);
         lblEstado = new JLabel();
         lblEstado.setBorder(BorderFactory.createEmptyBorder(3, 8, 3, 8));
