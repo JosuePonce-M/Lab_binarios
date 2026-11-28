@@ -1,13 +1,13 @@
+/*
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+ * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
+ */
 package editor.io;
 
-import editor.model.DocumentoEdt;
-
-import java.io.File;
-
+/**
+ *
+ * @author syg
+ */
 public class EdtWriter {
-
-    public void guardar(DocumentoEdt doc, File archivo) throws EdtException {
-
-        throw new EdtException("Guardar aún no implementado");
-    }
+    
 }
