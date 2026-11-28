@@ -168,5 +168,60 @@ public class EdtReader {
         b.get(bytes);
         return new String(bytes, StandardCharsets.UTF_8);
     }
+    // secciones
+     private static void leerEstilos(ByteBuffer b, DocumentoEdt docum, int largoTexto) throws EdtException {
+        int numRuns = b.getInt();
+        if (numRuns < 0 || numRuns > b.remaining() / 18) {   
+            throw new CampoInvalidoException("Cantidad de runs inválida: " + numRuns);
+        }
+        for (int i = 0; i < numRuns; i++) {
+            int inicio = b.getInt();
+            int longitud = b.getInt();
+            String fuente = leerString(b);
+            short tamano = b.getShort();
+            byte banderas = b.get();
+            int rojo = b.get() & 0xFF;   
+            int verde = b.get() & 0xFF;
+            int azul = b.get() & 0xFF;
+
+            if (inicio < 0 || longitud < 0 || (long) inicio + longitud > largoTexto) {
+                throw new CampoInvalidoException("Run fuera del texto");
+            }
+            if (tamano < 6 || tamano > 200) {
+                throw new CampoInvalidoException("Tamaño de fuente inválido: " + tamano);
+            }
+            if ((banderas & 0xF0) != 0) {   
+                throw new CampoInvalidoException("Banderas de estilo inválidas: " + banderas);
+            }
+            docum.agregarRun(new Run(inicio, longitud, fuente, tamano, banderas, rojo, verde, azul));
+        }
+    }
+
+    private static void leerParrafos(ByteBuffer b, DocumentoEdt docum, int largoTexto) throws EdtException {
+        int numParrafos = b.getInt();
+        if (numParrafos < 0 || numParrafos > b.remaining() / 10) {   
+            throw new CampoInvalidoException("Cantidad de párrafos inválida: " + numParrafos);
+        }
+        for (int i = 0; i < numParrafos; i++) {
+            int inicio = b.getInt();
+            byte alineacion = b.get();
+            float interlineado = b.getFloat();
+            byte tipoLista = b.get();
+
+            if (inicio < 0 || inicio > largoTexto) {
+                throw new CampoInvalidoException("Párrafo fuera del texto");
+            }
+            if (alineacion < 0 || alineacion > 3) {
+                throw new CampoInvalidoException("Alineación inválida: " + alineacion);
+            }
+            if (Float.isNaN(interlineado) || interlineado <= 0 || interlineado > 10) {
+                throw new CampoInvalidoException("Interlineado inválido");
+            }
+            if (tipoLista < 0 || tipoLista > 2) {
+                throw new CampoInvalidoException("Tipo de lista inválido: " + tipoLista);
+            }
+            docum.agregarParrafo(new Parrafo(inicio, alineacion, interlineado, tipoLista));
+        }
+    }
 }
 
