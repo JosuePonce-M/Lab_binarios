@@ -60,7 +60,7 @@ public class AdaptadorDocumento {
             Element p = raiz.getElement(i);
             AttributeSet attr = p.getAttributes();
             int alineacion = StyleConstants.getAlignment(attr);
-            float interlineado = StyleConstants.getLineSpacing(attr);
+            float interlineado = 1.0f + StyleConstants.getLineSpacing(attr);
             doc.agregarParrafo(new Parrafo(p.getStartOffset(), alineacion, interlineado, 0));
         }
         return doc;
@@ -116,7 +116,7 @@ public class AdaptadorDocumento {
                 continue;
             SimpleAttributeSet attr = new SimpleAttributeSet();
             StyleConstants.setAlignment(attr, p.getAlineacion());
-            StyleConstants.setLineSpacing(attr, p.getInterlineado());
+            StyleConstants.setLineSpacing(attr, p.getInterlineado() - 1.0f);
             sd.setParagraphAttributes(p.getInicio(), 0, attr, false);
         }
         return sd;

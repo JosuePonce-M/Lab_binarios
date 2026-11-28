@@ -20,11 +20,16 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+
 public class VentanaPrincipal extends JFrame implements ActionListener, DocumentListener {
     private JTextPane texto;
     private BarraHerramientas barra;
     private JLabel lblEstado;
     private JMenuItem itemNuevo, itemAbrir, itemGuardar, itemGuardarComo, itemSalir;
+    private JMenuItem itemImportarTxt, itemExportarTxt, itemPropiedades;
 
     private File archivoActual;
     private DocumentoEdt metadatos; //autor, título y fecha de creación del documento abierto
@@ -66,11 +71,19 @@ public class VentanaPrincipal extends JFrame implements ActionListener, Document
         itemGuardar = crearItem("Guardar", KeyEvent.VK_S);
         itemGuardarComo = crearItem("Guardar como...", 0);
         itemSalir = crearItem("Salir", 0);
+        itemImportarTxt = crearItem("Importar TXT...", 0);
+        itemExportarTxt = crearItem("Exportar TXT...", 0);
+        itemPropiedades = crearItem("Propiedades", 0);
         menuArchivo.add(itemNuevo);
         menuArchivo.add(itemAbrir);
         menuArchivo.addSeparator();
         menuArchivo.add(itemGuardar);
         menuArchivo.add(itemGuardarComo);
+        menuArchivo.addSeparator();
+        menuArchivo.add(itemImportarTxt);
+        menuArchivo.add(itemExportarTxt);
+        menuArchivo.addSeparator();
+        menuArchivo.add(itemPropiedades);
         menuArchivo.addSeparator();
         menuArchivo.add(itemSalir);
         menuBar.add(menuArchivo);
@@ -98,6 +111,12 @@ public class VentanaPrincipal extends JFrame implements ActionListener, Document
             guardarComo();
         else if (origen == itemSalir)
             salir();
+        else if (origen == itemImportarTxt)
+            importarTxt();
+        else if (origen == itemExportarTxt)
+            exportarTxt();
+        else if (origen == itemPropiedades)
+            propiedades();
     }
 
     //Archivo
@@ -219,6 +238,69 @@ public class VentanaPrincipal extends JFrame implements ActionListener, Document
         JFileChooser selector = new JFileChooser(new File("muestras"));
         selector.setFileFilter(new FileNameExtensionFilter("Documentos EDT (*.edt)", "edt"));
         return selector;
+    }
+
+    //TXT y propiedades
+    private void importarTxt() {
+        if (!confirmarDescartar())
+            return;
+        JFileChooser selector = new JFileChooser(new File("muestras"));
+        selector.setFileFilter(new FileNameExtensionFilter("Texto plano (*.txt)", "txt"));
+        if (selector.showOpenDialog(this) != JFileChooser.APPROVE_OPTION)
+            return;
+        File archivo = selector.getSelectedFile();
+        if (!archivo.exists()) {
+            error("El archivo no existe:\n" + archivo.getName());
+            return;
+        }
+        try {
+            DocumentoEdt doc = new DocumentoEdt();
+            doc.setTexto(new String(Files.readAllBytes(archivo.toPath()), StandardCharsets.UTF_8).replace("\r\n", "\n"));
+            //Se carga como documento nuevo: al guardar se pide el nombre del .edt
+            cargarEnEditor(AdaptadorDocumento.aStyledDocument(doc), null, new DocumentoEdt());
+            modificado = true;
+            actualizarEstado();
+        } catch (IOException ex) {
+            error("No se pudo leer el archivo: " + ex.getMessage());
+        }
+    }
+
+    private void exportarTxt() {
+        JFileChooser selector = new JFileChooser(new File("muestras"));
+        selector.setFileFilter(new FileNameExtensionFilter("Texto plano (*.txt)", "txt"));
+        if (selector.showSaveDialog(this) != JFileChooser.APPROVE_OPTION)
+            return;
+        File archivo = selector.getSelectedFile();
+        if (!archivo.getName().toLowerCase().endsWith(".txt"))
+            archivo = new File(archivo.getParentFile(), archivo.getName() + ".txt");
+        try {
+            String contenido = AdaptadorDocumento.aModelo(texto.getStyledDocument()).getTexto();
+            Files.write(archivo.toPath(), contenido.getBytes(StandardCharsets.UTF_8));
+        } catch (IOException ex) {
+            error("No se pudo exportar: " + ex.getMessage());
+            return;
+        }
+
+        String mensaje = "Exportado: " + archivo.getName() + " (" + archivo.length() + " bytes)";
+        if (archivoActual != null && !modificado) {
+            mensaje+="\n" + archivoActual.getName() + ": " + archivoActual.length() + " bytes"
+                    + "\n\nEl .edt es más grande porque además del texto guarda la cabecera, el índice,"
+                    + "\nlos metadatos, los estilos de cada fragmento, los párrafos y el CRC."
+                    + "\nEl .txt solo guarda el texto y pierde todo el formato.";
+        }
+        JOptionPane.showMessageDialog(this, mensaje, "Exportar TXT", JOptionPane.INFORMATION_MESSAGE);
+    }
+
+    private void propiedades() {
+        if (archivoActual == null) {
+            error("Guarde el documento para ver sus propiedades.");
+            return;
+        }
+        try {
+            new PropiedadesD(this, archivoActual).setVisible(true);
+        } catch (EdtException ex) {
+            error(ex.getMessage());
+        }
     }
 
     //Editor
